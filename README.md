@@ -18,17 +18,13 @@ python app.py load       # 從 store/ 還原到空的資料庫
 python -m unittest       # 測試
 ```
 
-## 每日排程
+## 每日更新
 
-Windows 工作排程器的 `RamPriceTracker` 每天 12:00 執行 `pythonw app.py crawl`，網站沒開也會記錄。
-電腦當時關機或睡眠，會在之後可用時補跑；需要登入 Windows 並連上網路。結果寫在 `data/crawl.log`。
-工作記住的是資料夾的完整路徑，搬動資料夾後要重新設定。
+價格由 GitHub Actions 每天台灣時間約 12:17 在雲端抓取並發布，電腦不用開機：
+<https://liusyi0815.github.io/ram-tracker/>
 
-```powershell
-Start-ScheduledTask RamPriceTracker                       # 立刻跑一次
-Get-ScheduledTaskInfo RamPriceTracker                     # 上次結果（0 = 成功）與下次時間
-Unregister-ScheduledTask RamPriceTracker -Confirm:$false  # 移除排程
-```
+想立刻更新，到專案的 Actions 頁面選「每日抓價並更新網站」→ Run workflow。
+電腦上沒有設定每日排程；本機版只有在網站開著時，才會每 12 小時抓一次價。
 
 ## 結構
 
@@ -57,7 +53,7 @@ Unregister-ScheduledTask RamPriceTracker -Confirm:$false  # 移除排程
 4. Actions 頁面選「每日抓價並更新網站」→ Run workflow，手動試跑一次。
 
 一家店失敗時，另一家的價格仍會保存並發布，但該次執行會標成失敗，方便你發現。
-雲端與本機的資料庫各自獨立：雲端抓的價格在 `store/`，本機排程抓的在 `data/`，不會互相同步。
+雲端與本機的資料庫各自獨立：雲端抓的價格在 `store/`，本機版抓的在 `data/`，不會互相同步。
 
 ## 資料限制
 
