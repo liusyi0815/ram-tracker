@@ -1,6 +1,6 @@
-:root{color-scheme:light;--bg:#f4f5f6;--surface:#fff;--ink:#191919;--ink2:#5f6368;--line:#dfe2e5;--grid:#eceef0;--accent:#0b6b60;--wash:#e8f3f1;--menu:#0d5c54;--menu2:#0a4a44;--menuon:#06332f;--up:#b3261e;--down:#006c10;
+:root{color-scheme:light;--bg:#f4f5f6;--surface:#fff;--ink:#191919;--ink2:#5f6368;--line:#dfe2e5;--grid:#eceef0;--accent:#1b64be;--wash:#eef4fc;--up:#b3261e;--down:#006c10;
 --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111213;--surface:#191919;--ink:#efefef;--ink2:#a3a6aa;--line:#34373a;--grid:#282a2c;--accent:#6fd0c2;--wash:#18302d;--menu:#0b4f48;--menu2:#093e39;--menuon:#052a26;--up:#f28b82;--down:#5fd070;
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111213;--surface:#191919;--ink:#efefef;--ink2:#a3a6aa;--line:#34373a;--grid:#282a2c;--accent:#84b9f3;--wash:#1c2836;--up:#f28b82;--down:#5fd070;
 --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft JhengHei UI","PingFang TC","Noto Sans TC",sans-serif}
@@ -10,18 +10,18 @@ header{background:var(--surface);position:sticky;top:0;z-index:5}
 .top{display:flex;align-items:center;gap:16px;padding:9px max(16px,calc(50vw - 600px))}
 .logo{font-weight:700;font-size:19px;color:var(--ink)}.logo:hover{text-decoration:none}
 /* 下拉式大選單：滑鼠移到上面、點一下或用鍵盤都能展開 */
-nav{position:relative;background:var(--menu);color:#fff;padding:0 max(0px,calc(50vw - 600px))}
+nav{position:relative;background:var(--surface);border:solid var(--line);border-width:1px 0;padding:0 max(0px,calc(50vw - 600px))}
 .heads{display:flex}
-.heads>*{flex:1 1 0;min-height:46px;display:flex;align-items:center;justify-content:center;padding:6px 8px;border:0;border-right:1px solid #ffffff2b;border-radius:0;background:none;color:#fff;font-size:17px;text-align:center;white-space:nowrap}
-.heads>:first-child{border-left:1px solid #ffffff2b}
-.heads>:hover,.heads>[aria-expanded=true]{background:var(--menuon);color:#ffe45c;text-decoration:none}
-.heads>.on{box-shadow:inset 0 -3px #ffe45c}
+.heads>*{flex:1 1 0;min-height:46px;display:flex;align-items:center;justify-content:center;padding:6px 8px;border:0;border-right:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font-size:17px;text-align:center;white-space:nowrap}
+.heads>:first-child{border-left:1px solid var(--line)}
+.heads>:hover,.heads>[aria-expanded=true]{background:var(--wash);color:var(--accent)}
+.heads>.on{color:var(--accent);font-weight:600;box-shadow:inset 0 -3px var(--accent)}
 .heads b:not(:empty){margin-left:6px;font-weight:600}
-nav :focus-visible{outline-color:#ffe45c;outline-offset:-3px}
-.drop{position:absolute;left:0;right:0;top:100%;background:var(--menu2);padding:14px max(16px,calc(50vw - 600px)) 20px;box-shadow:0 10px 22px #0005;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 20px;max-height:calc(100vh - 110px);overflow:auto}
-.drop p{margin:0 0 4px;font-size:13px;color:#a9d5cf}
-.drop a{display:block;padding:6px 8px;margin:0 -8px;color:#fff;font-size:16px;border-radius:4px}
-.drop a:hover{background:var(--menuon);color:#ffe45c;text-decoration:none}
+nav :focus-visible{outline-offset:-3px}
+.drop{position:absolute;left:0;right:0;top:100%;background:var(--surface);border-bottom:1px solid var(--line);padding:14px max(16px,calc(50vw - 600px)) 20px;box-shadow:0 10px 22px #0005;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 20px;max-height:calc(100vh - 110px);overflow:auto}
+.drop p{margin:0 0 4px;font-size:13px;color:var(--ink2)}
+.drop a{display:block;padding:6px 8px;margin:0 -8px;color:var(--ink);font-size:16px;border-radius:4px}
+.drop a:hover{background:var(--wash);color:var(--accent);text-decoration:none}
 .status{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--ink2)}
 main{max-width:1200px;margin:auto;padding:24px 16px 40px;min-height:75vh}
 footer{max-width:1200px;margin:auto;padding:16px;color:var(--ink2);font-size:13px;border-top:1px solid var(--line)}
