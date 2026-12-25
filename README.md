@@ -1,6 +1,6 @@
-# 記憶體行情
+# 電腦行情
 
-追蹤台灣記憶體售價的網站：依產品畫價格趨勢、比較規格、換算理論性能。
+追蹤台灣記憶體、CPU 與原價屋套裝機售價的網站：依產品畫價格趨勢、比較規格、整理目前優惠。
 只需要 Python 3.11 以上，不用安裝任何套件。
 
 ## 使用
@@ -10,7 +10,7 @@
 ```powershell
 python app.py            # 開網站 http://localhost:8000，並每 12 小時自動抓價
 python app.py crawl      # 只抓一次今天的價格（可交給 Windows 工作排程器）
-python app.py backfill   # 從網際網路檔案館回補 2025 年起的原價屋歷史價，中斷後可重跑續傳
+python app.py backfill   # 從網際網路檔案館回補 2025 年起缺少的原價屋歷史價，中斷後可重跑續傳
 python app.py rebuild    # 改過解析規則後，用已下載的存檔重新匯入歷史
 python app.py export     # 匯出靜態網站到 site/（可放 GitHub Pages）
 python app.py dump       # 把資料庫存成 store/ 的純文字檔（給 Git 用）
@@ -30,11 +30,13 @@ python -m unittest       # 測試
 
 | 檔案 | 用途 |
 |---|---|
-| `ramtracker/crawler.py` | 價格來源與歷史回補。新增商店就加一個函式到 `SOURCES` |
-| `ramtracker/parser.py` | 從商品標題與型號解析規格 |
+| `ramtracker/crawler.py` | 價格來源與歷史回補。類別在 `KINDS`，商店在 `SOURCES` |
+| `ramtracker/parser.py` | 解析原價屋頁面，以及記憶體標題的規格 |
+| `ramtracker/parts.py` | 解析 CPU、套裝機標題的規格，並把贈品公告對應到產品 |
 | `ramtracker/db.py` | SQLite，把不同寫法的標題歸到同一產品 |
 | `ramtracker/server.py` | API 與排程；`SEGMENTS` 是總覽頁追蹤的規格 |
-| `static/` | 前端 |
+| `static/kinds.js` | 各類別的篩選、欄位、規格說明，以及下拉選單的內容 |
+| `static/` | 其他前端檔案 |
 | `data/` | 價格資料庫與下載的存檔 |
 
 ## 靜態版
@@ -58,6 +60,9 @@ python -m unittest       # 測試
 ## 資料限制
 
 - 規格來自商店標題與型號，標題沒寫的就不會有；性能是換算的理論值，不是跑分。
+- 套裝機只有原價屋。同名主機換了主要零件就算不同產品；總覽的「搭某顯示卡」是中位數，會受當天有哪些機種影響。
+- CPU 不收「必須搭主機板」的專案價；「任搭價」會收，並在產品頁註明。盒裝、散裝與 MPK 分開記錄。
+- 贈品與活動取自原價屋公告，只顯示目前的，不留歷史。
 - PChome 用的是網站自己的搜尋 API，沒有公開文件，改版時可能失效。每個關鍵字只抓前 15 頁。
 - 同一產品在兩家店的標題若缺少型號或 CL，會分成兩個產品。
 - 預設只有本機能連線。要公開上線或商業使用前，請先確認兩家商店的使用條款。

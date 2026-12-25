@@ -5,7 +5,7 @@ from itertools import groupby
 from . import db
 
 STORE = db.DATA.parent / "store"
-PRICE_COLS = "date source product_id bundle price url".split()
+PRICE_COLS = "date source product_id bundle price url was".split()
 RUN_COLS = "source date at ok items message".split()
 PRODUCT_COLS = ["id", "mpn_key", "attr_key", *db.COLS]
 
@@ -59,6 +59,7 @@ def load(store=STORE, con=None, log=print):
             _insert(con, "runs", store / "runs.jsonl")
             for path in sorted(store.glob("prices-*.jsonl")):
                 _insert(con, "prices", path)
+            con.execute("UPDATE products SET kind='ram' WHERE kind IS NULL")  # 舊紀錄沒有類別欄位
         log(f"已匯入 {con.execute('SELECT COUNT(*) FROM prices').fetchone()[0]} 筆價格")
     finally:
         if own:

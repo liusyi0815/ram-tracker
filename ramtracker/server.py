@@ -15,18 +15,28 @@ from . import crawler, db
 STATIC = Path(__file__).resolve().parent.parent / "static"
 CRAWL_EVERY = 12 * 3600
 
-# 總覽頁追蹤的主流規格；價格取原價屋同規格所有產品的中位數
+# 總覽頁追蹤的主流規格：(代號, 類別, 名稱, 條件)；價格取原價屋同規格所有產品的中位數
 SEGMENTS = [
-    ("d5-32", "DDR5-6000 32GB（16G×2）", "gen=5 AND form='UDIMM' AND speed=6000 AND sticks=2 AND size=16"),
-    ("d5-64", "DDR5-6000 64GB（32G×2）", "gen=5 AND form='UDIMM' AND speed=6000 AND sticks=2 AND size=32"),
-    ("d5-nb16", "筆電 DDR5-5600 16GB", "gen=5 AND form='SO-DIMM' AND speed=5600 AND sticks=1 AND size=16"),
-    ("d4-32", "DDR4-3200 32GB（16G×2）", "gen=4 AND form='UDIMM' AND speed=3200 AND sticks=2 AND size=16"),
+    ("d5-32", "ram", "DDR5-6000 32GB（16G×2）", "gen=5 AND form='UDIMM' AND speed=6000 AND sticks=2 AND size=16"),
+    ("d5-64", "ram", "DDR5-6000 64GB（32G×2）", "gen=5 AND form='UDIMM' AND speed=6000 AND sticks=2 AND size=32"),
+    ("d5-nb16", "ram", "筆電 DDR5-5600 16GB", "gen=5 AND form='SO-DIMM' AND speed=5600 AND sticks=1 AND size=16"),
+    ("d4-32", "ram", "DDR4-3200 32GB（16G×2）", "gen=4 AND form='UDIMM' AND speed=3200 AND sticks=2 AND size=16"),
+    ("c-9800x3d", "cpu", "Ryzen 7 9800X3D", "p.mpn='Ryzen 7 9800X3D' AND variant='盒裝'"),
+    ("c-7800x3d", "cpu", "Ryzen 7 7800X3D（散裝）", "p.mpn='Ryzen 7 7800X3D' AND variant='散裝'"),
+    ("c-9950x3d", "cpu", "Ryzen 9 9950X3D", "p.mpn='Ryzen 9 9950X3D' AND variant='盒裝'"),
+    ("c-270k", "cpu", "Core Ultra 7 270K Plus", "p.mpn='Core Ultra 7 270K Plus' AND variant='盒裝'"),
+    ("p-5060", "pc", "搭 RTX 5060", "gpu='RTX 5060'"),
+    ("p-5060ti", "pc", "搭 RTX 5060 Ti", "gpu='RTX 5060 Ti'"),
+    ("p-5070", "pc", "搭 RTX 5070", "gpu='RTX 5070'"),
+    ("p-5070ti", "pc", "搭 RTX 5070 Ti", "gpu='RTX 5070 Ti'"),
 ]
 
 
 def perf(p):
-    """由規格換算的理論值（非實測）。"""
+    """由規格換算的理論值（非實測），只有記憶體適用。"""
     mt, cl = p["speed"], p["cl"]
+    if not mt:
+        return {}
     return {"bandwidth": round(mt * 8 / 1000, 1),           # 單通道 GB/s（64-bit）
             "latency": round(cl * 2000 / mt, 2) if cl else None}  # 首字延遲 ns
 
@@ -59,25 +69,30 @@ def api_status(con, _):
 def api_products(con, _):
     last = latest_dates(con)
     hist = {}
-    for r in con.execute("SELECT product_id, source, bundle, date, price, url FROM prices ORDER BY date"):
+    for r in con.execute("SELECT product_id, source, bundle, date, price, url, was FROM prices ORDER BY date"):
         hist.setdefault(r["product_id"], {}).setdefault((r["source"], r["bundle"]), []).append(
-            (r["date"], r["price"], r["url"]))
+            (r["date"], r["price"], r["url"], r["was"]))
     out = []
     for p in con.execute("SELECT * FROM products"):
         h = hist.get(p["id"])
         if not h:
             continue
-        offers = [{"source": s, "bundle": b, "price": v[-1][1], "url": v[-1][2]}
-                  for (s, b), v in h.items() if v[-1][0] == last.get(s)]
+        kind = p["kind"]
+        offers = [{"source": s, "bundle": b, "price": v[-1][1], "url": v[-1][2], **({"was": v[-1][3]} if v[-1][3] else {})}
+                  for (s, b), v in h.items() if v[-1][0] == last.get(db.run_name(s, kind))]
         retail = [o for o in offers if not o["bundle"]] or offers
         main = h.get(("coolpc", 0)) or h.get(("pchome", 0)) or next(iter(h.values()))
-        pairs = [(d, x) for d, x, _ in main]
+        pairs = [(d, x) for d, x, *_ in main]
+        seen = [x for _, x in pairs]
         item = {k: p[k] for k in ("id", *db.COLS)}
         price = min(o["price"] for o in retail) if retail else None
         item.update(perf(p), offers=offers, price=price, last_price=pairs[-1][1], last_date=pairs[-1][0],
-                    per_gb=round(price / p["capacity"]) if price else None,
-                    change30=change(pairs, 30) if offers else None, points=len(pairs))
-        out.append(item)
+                    per_gb=round(price / p["capacity"]) if price and kind == "ram" else None,
+                    per_core=round(price / p["cores"]) if price and p["cores"] else None,
+                    change30=change(pairs, 30) if offers else None, points=len(pairs), kind=kind,
+                    # 紀錄夠多、價格真的變動過，才稱得上歷史低價
+                    low=1 if offers and len(seen) >= 10 and seen[-1] == min(seen) < max(seen) else None)
+        out.append({k: v for k, v in item.items() if v is not None})
     return out
 
 
@@ -94,14 +109,14 @@ def api_history(con, q):
 
 def api_market(con, _):
     out = []
-    for key, label, where in SEGMENTS:
+    for key, kind, label, where in SEGMENTS:
         by = {}
         for r in con.execute(f"SELECT date, price FROM prices JOIN products p ON p.id=product_id "
-                             f"WHERE source='coolpc' AND bundle=0 AND {where} ORDER BY date"):
+                             f"WHERE source='coolpc' AND bundle=0 AND p.kind='{kind}' AND {where} ORDER BY date"):
             by.setdefault(r["date"], []).append(r["price"])
         pts = [(d, round(median(v))) for d, v in by.items()]
         if pts:
-            out.append({"key": key, "label": label, "points": pts, "count": len(by[pts[-1][0]]),
+            out.append({"key": key, "kind": kind, "label": label, "points": pts, "count": len(by[pts[-1][0]]),
                         "change30": change(pts, 30), "change365": change(pts, 365)})
     return out
 

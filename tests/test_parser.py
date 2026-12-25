@@ -36,7 +36,8 @@ class ParserTest(unittest.TestCase):
         page = """記憶體 RAM<SELECT name=n6><OPTION value=0>共有商品 2 樣<OPTGROUP LABEL='桌上型記憶體 DDR5 單條'>
 <OPTION disabled value=1>公告, $1</OPTION><OPTION value=2>A DDR5, $3990↗$4200 ◆ ★</OPTION>
 <OPTION value=3>B~組裝價~, $5499 ◆ ★ 熱賣</OPTION></SELECT>"""
-        self.assertEqual([(t, p, b) for t, _, p, b in parse_coolpc(page)], [("A DDR5", 4200, False), ("B~組裝價~", 5499, True)])
+        self.assertEqual([(t, p, b, w) for t, _, p, b, w in parse_coolpc(page)],
+                         [("A DDR5", 4200, False, None), ("B~組裝價~", 5499, True, None)])
 
 
 class StoreTest(unittest.TestCase):

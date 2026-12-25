@@ -196,14 +196,16 @@ def parse(raw_title, group=""):
     return spec
 
 
-def parse_coolpc(page):
-    """解析原價屋估價頁，產生 (標題, 分類, 價格, 是否為組裝價)。"""
-    i = page.find("記憶體 RAM")
+def parse_coolpc(page, heading="記憶體 RAM", notes=None):
+    """解析原價屋估價頁的一個區塊，產生 (標題, 分類, 價格, 是否為組裝價, 降價前的原價)。
+
+    notes 傳入 list 時，會把區塊裡的公告（贈品、活動）收集進去。"""
+    i = page.find(heading)
     if i < 0:
-        raise ValueError("原價屋頁面找不到「記憶體 RAM」區塊，網站可能改版了")
+        raise ValueError(f"原價屋頁面找不到「{heading}」區塊，網站可能改版了")
     block = re.search(r"<SELECT[^>]*>(.*?)</SELECT>", page[i:], re.I | re.S)
     if not block:
-        raise ValueError("原價屋記憶體選單解析失敗，網站可能改版了")
+        raise ValueError(f"原價屋「{heading}」選單解析失敗，網站可能改版了")
     group = ""
     for line in re.split(r"(?=<OPT)", block[1], flags=re.I):
         m = re.match(r"<OPTGROUP\s+LABEL='([^']*)'", line, re.I)
@@ -211,10 +213,15 @@ def parse_coolpc(page):
             group = m[1]
             continue
         m = re.match(r"<OPTION([^>]*)>([^<]*)", line, re.I)
+        if m and notes is not None and "disabled" in m[1].lower():
+            notes.append(re.sub(r"^[\s❤↪\ufe0f]+", "", html.unescape(m[2])).strip())
         if not m or "disabled" in m[1].lower() or ", $" not in m[2]:
             continue
         title, tail = m[2].rsplit(", $", 1)
-        prices = re.findall(r"\d+", re.split(r"[◆★]", tail)[0])
+        shown = re.split(r"[◆★]", tail)[0]
+        prices = re.findall(r"\d+", shown)
         # 「$3990↗$4200」是 舊價→新價，取最後一個
         if prices and int(prices[-1]) >= 100:
-            yield title, group, int(prices[-1]), bool(re.search(r"組裝價|搭機價|限組裝", title))
+            now, before = int(prices[-1]), int(prices[0])
+            yield (title, group, now, bool(re.search(r"組裝價|搭機價|限組裝", title)),
+                   before if "↘" in shown and before > now else None)
